@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ताज़ी सब्जी ऑर्डर — सुबह घर बैठे डिलीवरी</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f0fdf4; color: #14532d; padding-bottom: 110px; }
+    header { background: #15803d; color: #fff; padding: 18px 16px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.12); }
+    header h1 { font-size: 20px; margin-bottom: 4px; }
+    header p { font-size: 13px; opacity: 0.92; }
+    .container { max-width: 520px; margin: 14px auto; padding: 0 12px; }
+    .note { background: #fef9c3; border: 1px solid #fde047; color: #854d0e; font-size: 12.5px; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; line-height: 1.4; }
+    .item { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid #dcfce7; }
+    .item-info h3 { font-size: 15px; color: #052e16; }
+    .item-info p { font-size: 13px; color: #16a34a; font-weight: 600; margin-top: 2px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn { width: 32px; height: 32px; border: none; border-radius: 8px; background: #15803d; color: #fff; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .qty-btn:active { transform: scale(0.95); }
+    .qty-val { min-width: 44px; text-align: center; font-weight: 600; font-size: 14px; color: #052e16; }
+    .form-box { background: #fff; border-radius: 12px; padding: 14px; margin-top: 16px; border: 1px solid #dcfce7; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .form-box h3 { font-size: 15px; margin-bottom: 10px; color: #052e16; }
+    .form-box input, .form-box textarea { width: 100%; padding: 10px 12px; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 14px; margin-bottom: 10px; outline: none; }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff; border-top: 2px solid #16a34a; padding: 12px 16px; box-shadow: 0 -4px 12px rgba(0,0,0,0.08); }
+    .bottom-inner { max-width: 520px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .total-text { font-size: 13px; color: #166534; }
+    .total-price { font-size: 20px; font-weight: 800; color: #052e16; }
+    .wa-btn { background: #16a34a; color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🥬 ताज़ी मंडी सब्जी ऑर्डर</h1>
+    <p>रात 9 बजे तक ऑर्डर भेजें • सुबह 7–8 बजे घर पर डिलीवरी</p>
+  </header>
+
+  <div class="container">
+    <div class="note">
+      ℹ️ सभी भाव <b>प्रति किलो (1 kg)</b> अनुमानित हैं। डिलीवरी चार्ज <b>₹30</b> अलग से जुड़ेगा। ऑर्डर भेजने के बाद UPI से पेमेंट कन्फर्म करें।
+    </div>
+
+    <div id="list"></div>
+
+    <div class="form-box">
+      <h3>आपका नाम और पता</h3>
+      <input type="text" id="custName" placeholder="आपका नाम लिखें" />
+      <input type="tel" id="custPhone" placeholder="मोबाइल नंबर" />
+      <textarea id="custAddr" rows="2" placeholder="मकान नंबर / गली / कॉलोनी का नाम"></textarea>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <div>
+        <div class="total-text" id="summaryText">0 आइटम + ₹30 डिलीवरी</div>
+        <div class="total-price" id="totalAmt">₹0</div>
+      </div>
+      <button class="wa-btn" onclick="sendOrder()">📲 WhatsApp पर ऑर्डर करें</button>
+    </div>
+  </div>
+
+  <script>
+    // यहाँ अपना WhatsApp नंबर (91 के साथ) और डिलीवरी चार्ज बदलें
+    const WHATSAPP_NUMBER = "918708537599";
+    const DELIVERY_CHARGE = 30;
+
+    // रोज़ रात को बस यहाँ से सब्जी का भाव (price) बदलें
+    const items = [
+      { name: "आलू (नया)", price: 25, step: 0.5 },
+      { name: "प्याज़", price: 35, step: 0.5 },
+      { name: "टमाटर", price: 40, step: 0.5 },
+      { name: "फूल गोभी", price: 30, step: 0.5 },
+      { name: "हरी मटर", price: 60, step: 0.5 },
+      { name: "पालक", price: 30, step: 0.5 },
+      { name: "गाजर", price: 35, step: 0.5 },
+      { name: "हरी मिर्च", price: 80, step: 0.25 },
+      { name: "हरा धनिया", price: 60, step: 0.25 },
+      { name: "अदरक", price: 120, step: 0.25 }
+    ];
+
+    const cart = {};
+
+    function render() {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      items.forEach((item, i) => {
+        const qty = cart[i] || 0;
+        list.innerHTML += `
+          <div class="item">
+            <div class="item-info">
+              <h3>${item.name}</h3>
+              <p>₹${item.price} / किलो</p>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="changeQty(${i}, -${item.step})">−</button>
+              <span class="qty-val">${qty > 0 ? qty + " kg" : "0"}</span>
+              <button class="qty-btn" onclick="changeQty(${i}, ${item.step})">+</button>
+            </div>
+          </div>`;
+      });
+      updateTotal();
+    }
+
+    function changeQty(index, delta) {
+      const current = cart[index] || 0;
+      const next = Math.max(0, Math.round((current + delta) * 100) / 100);
+      cart[index] = next;
+      render();
+    }
+
+    function updateTotal() {
+      let subTotal = 0;
+      let count = 0;
+      items.forEach((item, i) => {
+        if (cart[i] > 0) {
+          subTotal += cart[i] * item.price;
+          count++;
+        }
+      });
+      const grand = count > 0 ? Math.round(subTotal + DELIVERY_CHARGE) : 0;
+      document.getElementById("summaryText").innerText = count > 0
+        ? `${count} आइटम (₹${Math.round(subTotal)}) + ₹${DELIVERY_CHARGE} डिलीवरी`
+        : `0 आइटम + ₹${DELIVERY_CHARGE} डिलीवरी`;
+      document.getElementById("totalAmt").innerText = `₹${grand}`;
+    }
+
+    function sendOrder() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const addr = document.getElementById("custAddr").value.trim();
+
+      let lines = [];
+      let subTotal = 0;
+      items.forEach((item, i) => {
+        if (cart[i] > 0) {
+          const amt = Math.round(cart[i] * item.price);
+          subTotal += amt;
+          lines.push(`• ${item.name}: ${cart[i]} kg = ₹${amt}`);
+        }
+      });
+
+      if (lines.length === 0) {
+        alert("कृपया पहले कोई सब्जी चुनें।");
+        return;
+      }
+      if (!name || !addr) {
+        alert("कृपया अपना नाम और पता ज़रूर लिखें।");
+        return;
+      }
+
+      const grand = Math.round(subTotal + DELIVERY_CHARGE);
+      const msg =
+        `🥬 *नया सब्जी ऑर्डर*\n\n` +
+        lines.join("\n") +
+        `\n\nसब्जी टोटल: ₹${Math.round(subTotal)}\nडिलीवरी चार्ज: ₹${DELIVERY_CHARGE}\n*कुल बिल: ₹${grand}*\n\n` +
+        `👤 नाम: ${name}\n📞 नंबर: ${phone || "—"}\n📍 पता: ${addr}`;
+
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    render();
+  </script>
+</body>
+</html>
